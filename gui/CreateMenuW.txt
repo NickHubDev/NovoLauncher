@@ -1,0 +1,96 @@
+#include "../NovoLauncher.h"
+
+int CreateMenuNL(void) {
+
+    SDL_Window *MainMenu;
+    SDL_Renderer *MainRender;
+    char *MenuTitle = "NovoLauncher";
+    bool create = false;
+
+    SDL_Init(SDL_INIT_VIDEO);
+    MainMenu = SDL_CreateWindow(
+            MenuTitle,
+            1024,
+            720,
+            SDL_WINDOW_RESIZABLE
+    );
+
+    MainRender = SDL_CreateRenderer(
+        MainMenu,
+        NULL
+    );
+
+    if (MainMenu == NULL) {
+        SDL_LogError(SDL_LOG_CATEGORY_ERROR, SDL_GetError());
+        return 1;
+    }
+
+    std::filesystem::path BaseDir = std::filesystem::path(__FILE__).parent_path();
+    std::filesystem::create_directory(BaseDir);
+    std::filesystem::path fontPath = BaseDir / "fonts" / "poppins" / "Poppins-Black.ttf";
+
+    TTF_Init();
+    TTF_Font *font = TTF_OpenFont(fontPath.string().c_str(), 32);
+
+    if (font == NULL) {
+        SDL_LogError(SDL_LOG_CATEGORY_ERROR, SDL_GetError());
+    }
+
+    SDL_Color fontColor = { 255, 255, 255, 0 };
+    SDL_Surface *fontSurf = TTF_RenderText_Blended(font, "Novo Launcher", 0, fontColor);
+    SDL_Texture *fontText = SDL_CreateTextureFromSurface(MainRender, fontSurf);
+
+    int MainMenuW;
+    int MainMenuH;
+
+    SDL_GetWindowSize(MainMenu, &MainMenuW, &MainMenuH);
+
+    float xrectFont = (float)MainMenuW - (float)fontSurf->w - 87.0f;
+    float saveSurf = (float)fontSurf->w;
+
+    SDL_FRect rectFont = {
+        xrectFont, 30.0f, (float)fontSurf->w, (float)fontSurf->h
+    };
+    SDL_DestroySurface(fontSurf);
+
+    Uint8 r = 20;
+    Uint8 g = 20;
+    Uint8 b = 20;
+    Uint8 a = 0x0000;
+
+    SDL_SetRenderDrawColor(MainRender, r, g, b, a);
+    SDL_RenderClear(MainRender);
+
+    SDL_RenderTexture(MainRender, fontText, NULL, &rectFont);
+
+    SDL_RenderPresent(MainRender);
+
+    while (!create) {
+        SDL_Event e;
+        while (SDL_PollEvent(&e)) {
+            if (e.type == SDL_EVENT_QUIT) {
+                create = true;
+            }
+            else if (e.type == SDL_EVENT_WINDOW_RESIZED) {
+                SDL_GetWindowSize(MainMenu, &MainMenuW, &MainMenuH);
+
+                rectFont.x = MainMenuW - saveSurf - 87.0f;
+
+                SDL_SetRenderDrawColor(MainRender, r, g, b, a);
+                SDL_RenderClear(MainRender);
+
+                SDL_RenderTexture(MainRender, fontText, NULL, &rectFont);
+                SDL_RenderPresent(MainRender);
+            }
+        }
+    }
+
+    SDL_DestroyTexture(fontText);
+    TTF_CloseFont(font);
+    TTF_Quit();
+    SDL_DestroyRenderer(MainRender);
+    SDL_DestroyWindow(MainMenu);
+    SDL_Quit();
+
+    return 0;
+}
